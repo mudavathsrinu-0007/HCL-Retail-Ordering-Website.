@@ -2,6 +2,7 @@
 package org.srinu.retailordering.service;
 
 import org.srinu.retailordering.dto.request.UserRequest;
+import org.srinu.retailordering.dto.request.LoginRequest;
 import org.srinu.retailordering.dto.response.UserResponse;
 import org.srinu.retailordering.entity.User;
 import org.srinu.retailordering.repository.UserRepository;
@@ -45,7 +46,7 @@ public class UserService {
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
 
-        // 3. Hash the password using BCrypt
+        // 3. Hash password using BCrypt
         user.setPassword(
                 passwordEncoder.encode(request.getPassword())
         );
@@ -53,13 +54,13 @@ public class UserService {
         // 4. Assign CUSTOMER role by default
         user.setRole(User.Role.CUSTOMER);
 
-        // 5. Enable the account
+        // 5. Enable account
         user.setEnabled(true);
 
         // 6. Save user in MySQL
         User savedUser = userRepository.save(user);
 
-        // 7. Convert entity into response DTO
+        // 7. Return user response
         return new UserResponse(
                 savedUser.getId(),
                 savedUser.getFullName(),
@@ -70,12 +71,52 @@ public class UserService {
         );
     }
 
-    // Find user by email
+    // USER LOGIN AUTHENTICATION
+    public UserResponse authenticateUser(LoginRequest request) {
+
+        // 1. Find user by email
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Invalid email or password"
+                ));
+
+        // 2. Verify entered password against BCrypt hash
+        if (!passwordEncoder.matches(
+                request.getPassword(),
+                user.getPassword()
+        )) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid email or password"
+            );
+        }
+
+        // 3. Check whether account is enabled
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Account is disabled"
+            );
+        }
+
+        // 4. Return user details
+        return new UserResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole(),
+                user.isEnabled(),
+                user.getCreatedAt()
+        );
+    }
+
+    // FIND USER BY EMAIL
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
     }
 
-    // Check whether email is registered
+    // CHECK WHETHER EMAIL IS REGISTERED
     public boolean isEmailRegistered(String email) {
         return userRepository.existsByEmail(email);
     }

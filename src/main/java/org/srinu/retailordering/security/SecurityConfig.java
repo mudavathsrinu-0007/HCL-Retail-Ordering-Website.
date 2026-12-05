@@ -3,9 +3,7 @@ package org.srinu.retailordering.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.http.HttpMethod;
-
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -36,13 +34,20 @@ public class SecurityConfig {
                 // Configure endpoint permissions.
                 .authorizeHttpRequests(auth -> auth
 
+                        // Allow Swagger UI and OpenAPI documentation.
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**"
+                        ).permitAll()
+
                         // Public registration endpoint.
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register"
                         ).permitAll()
 
-                        // Public login endpoint (we will implement it next).
+                        // Public login endpoint.
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/login"
